@@ -1,7 +1,59 @@
+.main-container {
+  position: relative;
+  height: 100vh;
+  overflow: hidden;
+  font-family: sans-serif;
+}
+
+/* Background layer with opacity */
+.background-image {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-image: url('./Background.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  opacity: 0.7; /* 👈 Set your desired opacity here */
+  z-index: -1;
+}
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden; /* ✅ This stops scrolling */
+  font-family: sans-serif;
+}
+
+/* Form styles */
 .form-container {
+  position: relative;
+  padding: 2rem;
   display: flex;
+  
   flex-direction: column;
   gap: 1rem;
+  width: 300px;
+  margin: auto;
+  top: 15%;
+  background-color: rgba(255, 255, 255, 0.85); /* optional white box behind form */
+  border-radius: 10px;
+}
+.form-container1 {
+  position: relative;
+  padding: 2rem;
+  display: flex;
+  
+  flex-direction: column;
+  gap: 1rem;
+  width: 300px;
+  margin: auto;
+  top: 15%;
+  background-color: rgba(255, 255, 255, 0.85); /* optional white box behind form */
+  border-radius: 10px;
 }
 
 input {
@@ -26,4 +78,35 @@ button {
 
 button:hover {
   background-color: #0056b3;
+}
+select {
+  padding: 0.5rem;
+  font-size: 1rem;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+  background-color: white;
+  color: #333;
+  outline: none;
+  width: 100%; /* Match other input sizes */
+  transition: border-color 0.3s;
+}
+
+select:focus {
+  border-color: #007bff;
+}
+
+option {
+  background-color: white;
+  color: #333;
+}
+.header {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  z-index: 10;
+}
+
+.logo {
+  width: 100px; /* Adjust size as needed */
+  height: auto;
 }
