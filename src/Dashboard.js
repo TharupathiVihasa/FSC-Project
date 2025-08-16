@@ -1,46 +1,38 @@
-function Dashboard({ user, subjects = [], halls = [], exams = [] }) {
+import { useState, useEffect } from "react";
+
+function Dashboard({ user }) {
+  const [subjects, setSubjects] = useState([]);
+  const [error, setError] = useState(null); // track errors
+  const [loading, setLoading] = useState(true); // optional: track loading
+
+  useEffect(() => {
+    fetch("http://localhost:5000/subjects")
+      .then((res) => {
+        if (!res.ok) throw new Error("Network response was not ok");
+        return res.json();
+      })
+      .then((data) => {
+        setSubjects(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch subjects:", err);
+        setError("Failed to fetch subjects from server");
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p className="text-red-600">{error}</p>;
+
   return (
-    <div
-      className="min-h-screen p-6 bg-cover bg-center"
-      // style={{
-      //   backgroundImage: `url(${background})`,
-      //   backgroundSize: 'cover',
-      //   backgroundPosition: 'center',
-      //   backgroundRepeat: 'no-repeat',
-      // }}
-    >
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        <div className="bg-white bg-opacity-80 p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow">
-          <h3 className="text-xl font-semibold text-blue-800 mb-2">Total Subjects</h3>
-          <p className="text-3xl font-bold text-gray-900">
-            {user?.role === "admin" 
-              ? subjects.length 
-              : subjects.filter(s => s.assignedTo === user?.username).length}
-          </p>
-        </div>
-
-        <div className="bg-white bg-opacity-80 p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow">
-          <h3 className="text-xl font-semibold text-green-700 mb-2">Available Halls</h3>
-          <p className="text-3xl font-bold text-gray-900">{halls.length}</p>
-        </div>
-
-        <div className="bg-white bg-opacity-80 p-6 rounded-lg shadow-lg hover:shadow-xl transition-shadow">
-          <h3 className="text-xl font-semibold text-yellow-600 mb-2">Scheduled Exams</h3>
-          <p className="text-3xl font-bold text-gray-900">
-            {user?.role === "admin" 
-              ? exams.length 
-              : exams.filter(e => e.students?.includes(user?.username)).length}
-          </p>
-        </div>
-
-        <div className="col-span-full mt-6 bg-blue-100 bg-opacity-80 p-4 rounded-lg shadow-inner text-center">
-          <p className="text-lg font-medium text-gray-800">
-            Logged in as: <span className="font-bold">{user?.role?.toUpperCase() || "UNKNOWN"}</span>
-          </p>
-        </div>
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="bg-white p-6 rounded-lg shadow-lg">
+        <h3 className="text-xl font-semibold">Total Subjects</h3>
+        <p className="text-3xl font-bold">{subjects.length}</p>
       </div>
     </div>
   );
 }
+
 export default Dashboard;
