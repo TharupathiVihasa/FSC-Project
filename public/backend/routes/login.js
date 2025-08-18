@@ -1,58 +1,94 @@
+// backend/routes/login.js
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const db = require("../db");
+const { generateCode, sendVerificationCode } = require("../auth/emailAuth");
 
 const router = express.Router();
 
 // Signup route
 router.post("/signup", (req, res) => {
-  const { username, password, student_number, role } = req.body; // get studentNumber from frontend
+  const { username, password, student_number, role, email } = req.body;
 
-  // Hash the password
+  if (!email) return res.status(400).json({ message: "Email is required" });
+
   bcrypt.hash(password, 10, (err, hashedPassword) => {
     if (err) return res.status(500).json({ message: "Server error", error: err });
 
+    const code = generateCode(); // verification code
+
     if (role === "student") {
-      // First, check if the student_number exists in the students table
+      // Check student_number exists
       const checkStudentQuery = `SELECT * FROM students WHERE student_number = ?`;
       db.query(checkStudentQuery, [student_number], (err, studentResults) => {
         if (err) return res.status(500).json({ message: "Database error", error: err });
 
         if (studentResults.length === 0) {
-          // Student number not found
-          return res.status(400).json({ message: "Invalid student number. You are not a registered student." });
+          return res.status(400).json({ message: "Invalid student number. You are not registered." });
         }
 
-        // Student number exists, proceed to insert into users table
+        // Insert student user
         const insertQuery = `
-          INSERT INTO users (student_number, username, password, role)
-          VALUES (?, ?, ?, ?)
+          INSERT INTO users (student_number, username, password, role, email, verification_code, is_verified)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
         `;
-        db.query(insertQuery, [student_number, username, hashedPassword, role], (err, result) => {
+        db.query(insertQuery, [student_number, username, hashedPassword, role, email, code, false], async (err, result) => {
           if (err) {
             if (err.code === "ER_DUP_ENTRY") {
               return res.status(400).json({ message: "Username or student number already exists" });
             }
             return res.status(500).json({ message: "Database error", error: err });
           }
-          return res.status(201).json({ message: "Signup successful", student_number });
+
+          try {
+            await sendVerificationCode(email, code);
+            return res.status(201).json({ message: "Signup successful. Verification code sent to email." });
+          } catch (mailErr) {
+            return res.status(500).json({ message: "Signup successful but failed to send email", error: mailErr });
+          }
         });
       });
     } else {
-      // Admin signup (no studentNumber check)
-      const insertQuery = `INSERT INTO users (username, password, role) VALUES (?, ?, ?)`;
-      db.query(insertQuery, [username, hashedPassword, role || "admin"], (err, result) => {
+      // Admin signup
+      const insertQuery = `
+        INSERT INTO users (username, password, role, email, verification_code, is_verified)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `;
+      db.query(insertQuery, [username, hashedPassword, role || "admin", email, code, false], async (err, result) => {
         if (err) {
-          if (err.code === "ER_DUP_ENTRY") {
-            return res.status(400).json({ message: "Username already exists" });
-          }
+          if (err.code === "ER_DUP_ENTRY") return res.status(400).json({ message: "Username already exists" });
           return res.status(500).json({ message: "Database error", error: err });
         }
-        return res.status(201).json({ message: "Signup successful" });
+
+        try {
+          await sendVerificationCode(email, code);
+          return res.status(201).json({ message: "Signup successful. Verification code sent to email." });
+        } catch (mailErr) {
+          return res.status(500).json({ message: "Signup successful but failed to send email", error: mailErr });
+        }
       });
     }
   });
 });
+
+// Verify code route
+router.post("/verify-code", (req, res) => {
+  const { username, code } = req.body;
+
+  const query = `SELECT * FROM users WHERE username = ? AND verification_code = ?`;
+  db.query(query, [username, code], (err, results) => {
+    if (err) return res.status(500).json({ message: "Database error", error: err });
+    if (results.length === 0) return res.status(400).json({ message: "Invalid verification code" });
+
+    // Update is_verified
+    const updateQuery = `UPDATE users SET is_verified = TRUE, verification_code = NULL WHERE username = ?`;
+    db.query(updateQuery, [username], (err) => {
+      if (err) return res.status(500).json({ message: "Database error", error: err });
+      return res.json({ message: "Verification successful! You can now login." });
+    });
+  });
+});
+
 // Login route
 router.post("/login", (req, res) => {
   const { username, password } = req.body;
@@ -60,14 +96,14 @@ router.post("/login", (req, res) => {
   const query = `SELECT * FROM users WHERE username = ?`;
   db.query(query, [username], async (err, results) => {
     if (err) return res.status(500).json({ message: "Database error" });
-    if (results.length === 0)
-      return res.status(400).json({ message: "Invalid username or password" });
+    if (results.length === 0) return res.status(400).json({ message: "Invalid username or password" });
 
     const user = results[0];
-    const isMatch = await bcrypt.compare(password, user.password);
 
-    if (!isMatch)
-      return res.status(400).json({ message: "Invalid username or password" });
+    if (!user.is_verified) return res.status(400).json({ message: "Account not verified. Check your email." });
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) return res.status(400).json({ message: "Invalid username or password" });
 
     res.json({
       message: "Login successful",
@@ -75,5 +111,5 @@ router.post("/login", (req, res) => {
     });
   });
 });
-module.exports = router;
 
+module.exports = router;
