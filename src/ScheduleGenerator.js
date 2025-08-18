@@ -1,0 +1,38 @@
+import { useState } from "react";
+import { generateTimetable, getTimetable } from "./api/api";
+
+function ScheduleGenerator({ setTimetable }) {
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const handleGenerate = async () => {
+    setLoading(true);
+    setMessage("");
+    try {
+      await generateTimetable(); // Call backend to generate
+      const timetableData = await getTimetable(); // Fetch updated timetable
+      setTimetable(timetableData);
+      setMessage("✅ Timetable generated successfully!");
+    } catch (error) {
+      console.error(error);
+      setMessage("❌ Error generating timetable.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="mb-4">
+      <button
+        onClick={handleGenerate}
+        disabled={loading}
+        className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+      >
+        {loading ? "Generating..." : "Generate Timetable"}
+      </button>
+      {message && <p className="mt-2 text-gray-700">{message}</p>}
+    </div>
+  );
+}
+
+export default ScheduleGenerator;

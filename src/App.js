@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Login from "./Login";
 import Dashboard from "./Dashboard";
 import Subjects from "./Subjects";
@@ -6,10 +6,28 @@ import Halls from "./Halls";
 import Lecturers from "./Lecturers";
 import ExamSlots from "./ExamSlots";
 import Timetable from "./Timetable";
+import ScheduleGenerator from "./ScheduleGenerator";
+import { getTimetable } from "./api/api";
 
 function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [user, setUser] = useState(null);
+  const [timetable, setTimetable] = useState([]);
+
+  // Load existing timetable from backend
+  useEffect(() => {
+    if (user) {
+      const fetchTimetable = async () => {
+        try {
+          const data = await getTimetable();
+          setTimetable(data);
+        } catch (err) {
+          console.error("Error fetching timetable:", err);
+        }
+      };
+      fetchTimetable();
+    }
+  }, [user]);
 
   if (!user) {
     return <Login onLogin={setUser} />;
@@ -90,7 +108,14 @@ function App() {
         {activeTab === "halls" && user.role === "admin" && <Halls />}
         {activeTab === "lecturers" && user.role === "admin" && <Lecturers />}
         {activeTab === "slots" && user.role === "admin" && <ExamSlots />}
-        {activeTab === "timetable" && <Timetable />}
+        {activeTab === "timetable" && (
+          <>
+            {user.role === "admin" && (
+              <ScheduleGenerator setTimetable={setTimetable} />
+            )}
+            <Timetable timetable={timetable} />
+          </>
+        )}
       </main>
     </div>
   );

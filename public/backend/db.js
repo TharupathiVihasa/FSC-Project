@@ -4,7 +4,7 @@ const mysql = require("mysql2");
 const db = mysql.createConnection({
   host: "localhost",
   user: "root",
-  password: "Aloka2000!@",
+  password: "12345678",
   database: "exam_timetable_db"
 });
 
