@@ -37,6 +37,7 @@
 const express = require("express");
 const cors = require("cors");
 
+
 const app = express();
 const port = 5000;
 
@@ -53,15 +54,15 @@ const usersRoutes = require("./routes/users");
 app.use("/auth", loginRoutes);
 app.use("/users", usersRoutes);
 app.use("/subjects", subjectsRoutes);
-const timetableRoutes = require("./routes/timetable");
 const scheduleRoutes = require("./routes/schedule");
-const generateRoutes = require("./routes/generatetimetable"); // new route
+// const generateRoutes = require("./generatetimetable"); // new route
+// const timetableRoutes = require("./routes/timetable");
 
 // Use routes
-app.use("/subjects", subjectsRoutes);
 app.use("/schedule", scheduleRoutes); 
-app.use("/timetable", timetableRoutes);
-app.use("/generate", generateRoutes); // generate timetable route
+// app.use("/timetable", timetableRoutes);
+// app.use("/generate", generateRoutes); // generate timetable route
+//app.use('/api/timetable', timetableRoutes);
 
 // Uncomment these when you create routes
 // const hallsRoutes = require("./routes/halls");
