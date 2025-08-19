@@ -47,6 +47,8 @@ app.use(express.json());
 const loginRoutes = require("./routes/login");
 const subjectsRoutes = require("./routes/subjects");
 const usersRoutes = require("./routes/users");
+const studentSubjectsRoutes = require("./routes/studentSubjects");
+app.use("/studentSubjects", studentSubjectsRoutes);
 
 
 // Optional users list route

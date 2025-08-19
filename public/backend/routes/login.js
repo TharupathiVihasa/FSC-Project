@@ -1,4 +1,3 @@
-// backend/routes/login.js
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const db = require("../db");
@@ -18,34 +17,42 @@ router.post("/signup", (req, res) => {
     const code = generateCode(); // verification code
 
     if (role === "student") {
-      // Check student_number exists
+      // 1. Check student_number exists in students table
       const checkStudentQuery = `SELECT * FROM students WHERE student_number = ?`;
       db.query(checkStudentQuery, [student_number], (err, studentResults) => {
         if (err) return res.status(500).json({ message: "Database error", error: err });
-
         if (studentResults.length === 0) {
           return res.status(400).json({ message: "Invalid student number. You are not registered." });
         }
 
-        // Insert student user
-        const insertQuery = `
-          INSERT INTO users (student_number, username, password, role, email, verification_code, is_verified)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-        `;
-        db.query(insertQuery, [student_number, username, hashedPassword, role, email, code, false], async (err, result) => {
-          if (err) {
-            if (err.code === "ER_DUP_ENTRY") {
-              return res.status(400).json({ message: "Username or student number already exists" });
-            }
-            return res.status(500).json({ message: "Database error", error: err });
+        // 2. Check if student_number already signed up in users table
+        const checkUserQuery = `SELECT * FROM users WHERE student_number = ?`;
+        db.query(checkUserQuery, [student_number], (err, userResults) => {
+          if (err) return res.status(500).json({ message: "Database error", error: err });
+          if (userResults.length > 0) {
+            return res.status(400).json({ message: "This student has already signed up." });
           }
 
-          try {
-            await sendVerificationCode(email, code);
-            return res.status(201).json({ message: "Signup successful. Verification code sent to email." });
-          } catch (mailErr) {
-            return res.status(500).json({ message: "Signup successful but failed to send email", error: mailErr });
-          }
+          // 3. Insert into users table
+          const insertQuery = `
+            INSERT INTO users (student_number, username, password, role, email, verification_code, is_verified)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+          `;
+          db.query(insertQuery, [student_number, username, hashedPassword, role, email, code, false], async (err, result) => {
+            if (err) {
+              if (err.code === "ER_DUP_ENTRY") {
+                return res.status(400).json({ message: "Username already exists" });
+              }
+              return res.status(500).json({ message: "Database error", error: err });
+            }
+
+            try {
+              await sendVerificationCode(email, code);
+              return res.status(201).json({ message: "Signup successful. Verification code sent to email." });
+            } catch (mailErr) {
+              return res.status(500).json({ message: "Signup successful but failed to send email", error: mailErr });
+            }
+          });
         });
       });
     } else {
@@ -80,7 +87,6 @@ router.post("/verify-code", (req, res) => {
     if (err) return res.status(500).json({ message: "Database error", error: err });
     if (results.length === 0) return res.status(400).json({ message: "Invalid verification code" });
 
-    // Update is_verified
     const updateQuery = `UPDATE users SET is_verified = TRUE, verification_code = NULL WHERE username = ?`;
     db.query(updateQuery, [username], (err) => {
       if (err) return res.status(500).json({ message: "Database error", error: err });
